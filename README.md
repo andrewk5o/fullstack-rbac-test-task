@@ -4,16 +4,19 @@ Role-based access control on top of [full-stack-fastapi-template](https://github
 
 ## Quickstart
 
+Requires Docker Desktop (or compatible Docker + Compose v2). The repo ships a working `.env` with the demo defaults — no setup needed for first run.
+
 ```bash
-cp .env.example .env   # if .env doesn't already exist
 docker compose up --build
 ```
 
-The first run builds images, applies migrations, and seeds three users. Once up:
+The first run builds images, applies migrations, and seeds three users (~2–3 minutes; subsequent runs are seconds). Once everything reports healthy:
 
-- API docs: <http://localhost:8000/docs>
-- Frontend: <http://localhost:5173>
-- Adminer (DB): <http://localhost:8080>
+- Frontend (log in here): <http://localhost:5173>
+- API docs (interactive): <http://localhost:8000/docs>
+- Adminer (DB browser): <http://localhost:8080> — system `PostgreSQL`, server `db`, user `postgres`, password `changethis`, database `app`
+
+To stop: `docker compose down`. To stop **and wipe the database**: `docker compose down -v`.
 
 ### Seeded users
 
