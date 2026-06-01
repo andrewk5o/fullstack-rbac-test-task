@@ -62,10 +62,19 @@ export type UpdatePassword = {
     new_password: string;
 };
 
+export type Role = 'admin' | 'manager' | 'member';
+
+export type MetricsPublic = {
+    total_users: number;
+    users_by_role: Record<Role, number>;
+    total_items: number;
+    items_last_7_days: number;
+};
+
 export type UserCreate = {
     email: string;
     is_active?: boolean;
-    is_superuser?: boolean;
+    role?: Role;
     full_name?: (string | null);
     password: string;
 };
@@ -73,7 +82,7 @@ export type UserCreate = {
 export type UserPublic = {
     email: string;
     is_active?: boolean;
-    is_superuser?: boolean;
+    role: Role;
     full_name?: (string | null);
     id: string;
     created_at?: (string | null);
@@ -93,7 +102,7 @@ export type UsersPublic = {
 export type UserUpdate = {
     email?: (string | null);
     is_active?: boolean;
-    is_superuser?: boolean;
+    role?: Role;
     full_name?: (string | null);
     password?: (string | null);
 };
@@ -238,3 +247,5 @@ export type UtilsTestEmailData = {
 export type UtilsTestEmailResponse = (Message);
 
 export type UtilsHealthCheckResponse = (boolean);
+
+export type MetricsReadMetricsResponse = (MetricsPublic);

@@ -288,6 +288,36 @@ export const UpdatePasswordSchema = {
     title: 'UpdatePassword'
 } as const;
 
+export const RoleSchema = {
+    type: 'string',
+    enum: ['admin', 'manager', 'member'],
+    title: 'Role'
+} as const;
+
+export const MetricsPublicSchema = {
+    properties: {
+        total_users: {
+            type: 'integer',
+            title: 'Total Users'
+        },
+        users_by_role: {
+            type: 'object',
+            title: 'Users By Role'
+        },
+        total_items: {
+            type: 'integer',
+            title: 'Total Items'
+        },
+        items_last_7_days: {
+            type: 'integer',
+            title: 'Items Last 7 Days'
+        }
+    },
+    type: 'object',
+    required: ['total_users', 'users_by_role', 'total_items', 'items_last_7_days'],
+    title: 'MetricsPublic'
+} as const;
+
 export const UserCreateSchema = {
     properties: {
         email: {
@@ -301,10 +331,9 @@ export const UserCreateSchema = {
             title: 'Is Active',
             default: true
         },
-        is_superuser: {
-            type: 'boolean',
-            title: 'Is Superuser',
-            default: false
+        role: {
+            '$ref': '#/components/schemas/Role',
+            default: 'member'
         },
         full_name: {
             anyOf: [
@@ -343,10 +372,9 @@ export const UserPublicSchema = {
             title: 'Is Active',
             default: true
         },
-        is_superuser: {
-            type: 'boolean',
-            title: 'Is Superuser',
-            default: false
+        role: {
+            '$ref': '#/components/schemas/Role',
+            default: 'member'
         },
         full_name: {
             anyOf: [
@@ -435,10 +463,9 @@ export const UserUpdateSchema = {
             title: 'Is Active',
             default: true
         },
-        is_superuser: {
-            type: 'boolean',
-            title: 'Is Superuser',
-            default: false
+        role: {
+            '$ref': '#/components/schemas/Role',
+            default: 'member'
         },
         full_name: {
             anyOf: [
