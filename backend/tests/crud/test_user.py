@@ -50,7 +50,7 @@ def test_check_if_user_is_active_inactive(db: Session) -> None:
     assert user.is_active is False
 
 
-def test_check_if_user_is_superuser(db: Session) -> None:
+def test_create_user_with_admin_role(db: Session) -> None:
     email = random_email()
     password = random_lower_string()
     user_in = UserCreate(email=email, password=password, role=Role.admin)
@@ -58,7 +58,7 @@ def test_check_if_user_is_superuser(db: Session) -> None:
     assert user.role == Role.admin
 
 
-def test_check_if_user_is_superuser_normal_user(db: Session) -> None:
+def test_create_user_defaults_to_member_role(db: Session) -> None:
     username = random_email()
     password = random_lower_string()
     user_in = UserCreate(email=username, password=password)
