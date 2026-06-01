@@ -61,8 +61,12 @@ def require_role(*allowed: Role) -> Callable[[User], User]:
     return _check
 
 
-# Canonical permission matrix — routes derive gates from aliases below;
-# the parametrized authorization test exercises each row.
+# Permission matrix mirroring the README. Routes use the RequireAdmin /
+# RequireManagerOrUp aliases below for enforcement; this dict is the
+# human- and frontend-readable description. The parametrized authorization
+# test (tests/api/routes/test_authorization.py) covers each gated endpoint.
+# Rows for any-authenticated-user endpoints (the `*_me` ones) are documentation
+# only — those routes use CurrentUser, not require_role.
 PERMISSIONS: dict[str, tuple[Role, ...]] = {
     "users:list":      (Role.admin, Role.manager),
     "users:create":    (Role.admin,),

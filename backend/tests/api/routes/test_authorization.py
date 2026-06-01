@@ -54,6 +54,11 @@ def test_unauthenticated_returns_401(client: TestClient) -> None:
 
 
 def test_signup_cannot_self_elevate(client: TestClient, db: Session) -> None:
+    """Two layers of protection: UserRegister has no `role` field (Pydantic
+    drops it), and register_user explicitly overwrites role=member. We exercise
+    the public endpoint and assert the response shape; the parametrized matrix
+    above covers the corresponding admin-only path (POST /users/) so a member
+    has no enforced way to set role on themselves."""
     email = f"selfreg-{uuid.uuid4().hex[:8]}@example.com"
     r = client.post(
         _path("/users/signup"),
@@ -61,6 +66,39 @@ def test_signup_cannot_self_elevate(client: TestClient, db: Session) -> None:
     )
     assert r.status_code == 200
     assert r.json()["role"] == "member"
+
+
+def test_member_cannot_create_user_with_admin_role(
+    client: TestClient, db: Session
+) -> None:
+    """Belt-and-braces against the alternative elevation path: a member trying
+    POST /users/ with role=admin must hit the role gate (403), not the body."""
+    member = create_user_with_role(db, Role.member)
+    headers = auth_headers_for(client, member.email)
+    r = client.post(
+        _path("/users/"),
+        headers=headers,
+        json={
+            "email": f"created-{uuid.uuid4().hex[:8]}@example.com",
+            "password": "changethis123",
+            "role": "admin",
+        },
+    )
+    assert r.status_code == 403
+
+
+def test_admin_can_update_user_role(client: TestClient, db: Session) -> None:
+    """PATCH /users/{id} is admin-only and must accept a role change."""
+    admin = create_user_with_role(db, Role.admin)
+    target = create_user_with_role(db, Role.member)
+    headers = auth_headers_for(client, admin.email)
+    r = client.patch(
+        _path(f"/users/{target.id}"),
+        headers=headers,
+        json={"role": "manager"},
+    )
+    assert r.status_code == 200
+    assert r.json()["role"] == "manager"
 
 
 def test_member_can_read_self_but_not_others(

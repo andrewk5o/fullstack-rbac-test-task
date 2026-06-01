@@ -27,7 +27,7 @@ Change `FIRST_SUPERUSER` / `FIRST_SUPERUSER_PASSWORD` in `.env` for non-demo use
 
 ## Permission matrix
 
-The matrix below is the source of truth in code: [`backend/app/api/deps.py:PERMISSIONS`](backend/app/api/deps.py). Routes derive their gates from the same file; a parametrized test (`backend/tests/api/routes/test_authorization.py`) asserts the gates behave as advertised.
+The matrix below mirrors [`backend/app/api/deps.py:PERMISSIONS`](backend/app/api/deps.py). Routes use the `RequireAdmin` / `RequireManagerOrUp` aliases declared next to it for enforcement, and a parametrized test (`backend/tests/api/routes/test_authorization.py`) asserts every gated route behaves as advertised. The `PERMISSIONS` dict + the matrix + the test stay in sync the way docs, types, and tests usually do: by intention and review, with the test as the runtime contract.
 
 | Endpoint | admin | manager | member |
 |---|:---:|:---:|:---:|

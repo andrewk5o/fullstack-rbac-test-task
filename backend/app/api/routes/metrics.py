@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter
-from sqlmodel import SQLModel, func, select
+from sqlmodel import SQLModel, col, func, select
 
 from app.api.deps import RequireManagerOrUp, SessionDep
 from app.models import Item, Role, User
@@ -30,7 +30,7 @@ def read_metrics(session: SessionDep, _: RequireManagerOrUp) -> Any:
     total_items = session.exec(select(func.count()).select_from(Item)).one()
     cutoff = datetime.now(timezone.utc) - timedelta(days=7)
     items_last_7_days = session.exec(
-        select(func.count()).select_from(Item).where(Item.created_at >= cutoff)
+        select(func.count()).select_from(Item).where(col(Item.created_at) >= cutoff)
     ).one()
 
     return MetricsPublic(
