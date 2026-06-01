@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timezone
+from enum import StrEnum
 
 from pydantic import EmailStr
 from sqlalchemy import DateTime
@@ -10,11 +11,17 @@ def get_datetime_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class Role(StrEnum):
+    admin = "admin"
+    manager = "manager"
+    member = "member"
+
+
 # Shared properties
 class UserBase(SQLModel):
     email: EmailStr = Field(unique=True, index=True, max_length=255)
     is_active: bool = True
-    is_superuser: bool = False
+    role: Role = Field(default=Role.member)
     full_name: str | None = Field(default=None, max_length=255)
 
 
