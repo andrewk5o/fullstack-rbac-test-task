@@ -3,8 +3,12 @@ from sqlmodel import Session
 
 from app import crud
 from app.core.config import settings
-from app.models import User, UserCreate, UserUpdate
+from app.models import Role, User, UserCreate, UserUpdate
 from tests.utils.utils import random_email, random_lower_string
+
+# Fixed password used by the test helpers below so that auth_headers_for works
+# without callers needing to track the generated password.
+_TEST_PASSWORD = "changethis123"
 
 
 def user_authentication_headers(
@@ -25,6 +29,20 @@ def create_random_user(db: Session) -> User:
     user_in = UserCreate(email=email, password=password)
     user = crud.create_user(session=db, user_create=user_in)
     return user
+
+
+def create_user_with_role(db: Session, role: Role) -> User:
+    """Create a fresh user with the given role and a known password (_TEST_PASSWORD)."""
+    email = random_email()
+    user_in = UserCreate(email=email, password=_TEST_PASSWORD, role=role)
+    return crud.create_user(session=db, user_create=user_in)
+
+
+def auth_headers_for(
+    client: TestClient, email: str, password: str = _TEST_PASSWORD
+) -> dict[str, str]:
+    """Return Bearer auth headers for an existing user."""
+    return user_authentication_headers(client=client, email=email, password=password)
 
 
 def authentication_token_from_email(
