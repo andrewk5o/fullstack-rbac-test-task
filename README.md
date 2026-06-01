@@ -1,4 +1,100 @@
-# Full Stack FastAPI Template
+# Full-Stack RBAC Demo
+
+Role-based access control on top of [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) — three roles, role-aware endpoints, and a metrics view that demonstrates the gates.
+
+## Quickstart
+
+```bash
+cp .env.example .env   # if .env doesn't already exist
+docker compose up --build
+```
+
+The first run builds images, applies migrations, and seeds three users. Once up:
+
+- API docs: <http://localhost:8000/docs>
+- Frontend: <http://localhost:5173>
+- Adminer (DB): <http://localhost:8080>
+
+### Seeded users
+
+| Email | Password | Role |
+|---|---|---|
+| `admin@example.com` (= `FIRST_SUPERUSER`) | `changethis` | admin |
+| `manager@example.com` | `changethis` | manager |
+| `member@example.com` | `changethis` | member |
+
+Change `FIRST_SUPERUSER` / `FIRST_SUPERUSER_PASSWORD` in `.env` for non-demo use.
+
+## Permission matrix
+
+The matrix below is the source of truth in code: [`backend/app/api/deps.py:PERMISSIONS`](backend/app/api/deps.py). Routes derive their gates from the same file; a parametrized test (`backend/tests/api/routes/test_authorization.py`) asserts the gates behave as advertised.
+
+| Endpoint | admin | manager | member |
+|---|:---:|:---:|:---:|
+| `GET /users/` | ✅ | ✅ | ❌ |
+| `POST /users/` | ✅ | ❌ | ❌ |
+| `PATCH /users/{id}` | ✅ | ❌ | ❌ |
+| `DELETE /users/{id}` | ✅ | ❌ | ❌ |
+| `GET /users/{id}` (self) | ✅ | ✅ | ✅ |
+| `GET /users/{id}` (other) | ✅ | ✅ | ❌ |
+| `GET /users/me` | ✅ | ✅ | ✅ |
+| `PATCH /users/me` | ✅ | ✅ | ✅ |
+| `DELETE /users/me` | ❌¹ | ✅ | ✅ |
+| `GET /metrics/` | ✅ | ✅ | ❌ |
+| `POST /users/signup` | open — resulting role is always `member` |
+
+¹ Admins cannot delete themselves via `/me` (prevents lockout).
+
+## Authorization approach
+
+**Storage & validation.** Each user carries a `role: Role` enum (`admin`/`manager`/`member`), stored as a varchar in PostgreSQL and serialized as a lowercase string in JSON. The column replaces the template's `is_superuser` boolean; the Alembic migration backfills existing superusers as `admin`. New users default to `member` (least privilege), and `POST /users/signup` overwrites any `role` field in the request body — the public signup path cannot elevate.
+
+**Enforcement.** Authorization lives in a single file, `backend/app/api/deps.py`. A small dependency factory `require_role(*roles)` raises 403 for the wrong role and returns the current user on success. Two convenience aliases — `RequireAdmin` and `RequireManagerOrUp` — annotate route handlers so a reviewer sees the gate at a glance: `def read_users(_: RequireManagerOrUp, ...)`. The canonical `PERMISSIONS` dict in the same file documents every role-restricted permission; the test suite parametrizes over the same matrix to keep code and docs honest. HTTP semantics: **401** for unauthenticated, **403** for authenticated-but-forbidden, **404** for missing resources.
+
+**Frontend communication.** `UserPublic` includes `role`, so the auto-generated TypeScript client picks it up. The frontend mirrors the matrix in [`frontend/src/lib/permissions.ts`](frontend/src/lib/permissions.ts) and gates UI with a tiny `can(user, perm)` helper. Sidebar links, action buttons, and entire pages all use the same primitive. A query-client `onError` hook maps 401 → redirect to login and 403 → a toast ("You don't have permission to do that."), so users who attempt a forbidden action get a polite explanation instead of a stack trace. Direct-URL navigation to a forbidden page is intercepted by the route's `beforeLoad` and redirected.
+
+## Tests
+
+Backend (all):
+
+```bash
+docker compose exec backend pytest -q
+```
+
+Authorization-specific:
+
+```bash
+docker compose exec backend pytest app/tests/api/routes/test_authorization.py -v
+# or, if you prefer running from outside the container with uv:
+cd backend && uv run pytest tests/api/routes/test_authorization.py -v
+```
+
+Frontend (Playwright E2E):
+
+```bash
+cd frontend && bun run test
+```
+
+## Seeding extra data
+
+Re-running the bootstrap script is idempotent:
+
+```bash
+docker compose exec backend python -m app.initial_data
+```
+
+## Documentation pointers
+
+- **Design spec**: [`docs/superpowers/specs/2026-06-01-rbac-design.md`](docs/superpowers/specs/2026-06-01-rbac-design.md)
+- **Implementation plan**: [`docs/superpowers/plans/2026-06-01-rbac-implementation.md`](docs/superpowers/plans/2026-06-01-rbac-implementation.md)
+- **ADR 0001**: [`docs/adr/0001-rbac-design.md`](docs/adr/0001-rbac-design.md)
+- **Trade-offs & scope notes**: [`NOTES.md`](NOTES.md)
+
+---
+
+# Upstream: Full Stack FastAPI Template
+
+Original template README follows. RBAC additions documented above.
 
 <a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Docker+Compose%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Docker%20Compose/badge.svg" alt="Test Docker Compose"></a>
 <a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Backend%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Backend/badge.svg" alt="Test Backend"></a>
